@@ -10,7 +10,7 @@ and why.
 
 - **Live app:** https://forgeai-524s.onrender.com (free tier: the first visit after 15 idle
   minutes takes about a minute to wake up)
-- **Demo video:** _link added at submission_
+- **Demo video:** https://youtu.be/nLnC829KpO4
 - **Run it on a new brief:** `forge build --brief brief.md --docs docs/`
 
 ## Results from the two committed runs
