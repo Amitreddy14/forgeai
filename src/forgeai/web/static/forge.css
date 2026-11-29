@@ -216,3 +216,131 @@ footer.foot { padding: var(--s6); text-align: left; max-width: 1240px; margin: 0
 
 /* Keep the agent's line breaks (multi-day forecasts, lists). */
 .reply .answer { white-space: pre-line; }
+
+/* =====================================================================================
+   v0.9 — motion and evidence. One orchestrated moment (the certificate: water rises,
+   band settles, stamp lands); everything else moves only in answer to the visitor.
+   ===================================================================================== */
+
+/* ---------- Pipeline strip (home): the factory's route, with real totals ---------- */
+.strip { margin: 0 0 var(--s6); }
+.strip-title { font-size: 16px; font-stretch: 112%; margin-bottom: var(--s4); }
+.strip ol {
+  list-style: none; margin: 0; padding: 0; counter-reset: leg;
+  display: grid; grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 2px solid var(--ink);
+}
+.strip li { counter-increment: leg; position: relative; padding: var(--s5) var(--s3) 0 0; }
+.strip li::before {
+  content: counter(leg); position: absolute; top: -12px; left: 0;
+  width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--ink);
+  background: var(--paper); font-size: 12px; line-height: 20px; text-align: center;
+}
+.strip a { display: block; text-decoration: none; }
+.strip .n { display: block; font-size: 31px; font-stretch: 125%; font-weight: 700; line-height: 1.05; font-variant-numeric: tabular-nums; }
+.strip .what { display: block; font-weight: 600; margin-top: var(--s1); }
+.strip .how { display: block; font-size: 13px; color: var(--ink-soft); line-height: 1.4; margin-top: var(--s1); }
+.strip a:hover .what, .strip a:focus-visible .what { text-decoration: underline; text-underline-offset: 3px; }
+.strip-note { margin-top: var(--s4); }
+
+/* ---------- Register: per-row gauge, tool chips, the trap each build caught ---------- */
+.register svg.mini { width: 184px; height: 30px; display: block; }
+.register td { vertical-align: middle; }
+.register .trap { color: var(--hold-ink); }
+.chip { display: inline-block; font-family: var(--font-code); font-size: 12px; border: 1px solid var(--ink); border-radius: 2px; padding: 0 6px; margin: 0 var(--s1) var(--s1) 0; background: var(--sheet); }
+.chip.rejected { border-color: var(--rule); color: var(--ink-soft); text-decoration: line-through; }
+.legend { margin-top: var(--s3); }
+
+/* ---------- Certificate: the stamp lands after the water settles ---------- */
+.figure-row { display: flex; align-items: center; gap: var(--s6); flex-wrap: wrap; }
+.stamp {
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+  padding: var(--s2) var(--s4); border: 3px double currentColor; border-radius: 4px;
+  transform: rotate(-5deg); font-stretch: 112%; line-height: 1.2; background: var(--sheet);
+  animation: stamp 420ms cubic-bezier(0.2, 0.9, 0.3, 1.2) 1.7s both;
+}
+.stamp span { font-size: 12px; }
+.stamp strong { font-size: 18px; font-stretch: 125%; }
+.stamp.pass { color: var(--pass); }
+.stamp.hold { color: var(--hold-ink); }
+@keyframes stamp {
+  from { opacity: 0; transform: rotate(-5deg) scale(1.7); }
+  to   { opacity: 1; transform: rotate(-5deg) scale(1); }
+}
+.loadline svg { width: 250px; height: 290px; }
+.loadline { grid-template-columns: 250px 1fr; }
+
+/* ---------- Survey log: facts per stage, live pulse on the stage in progress ---------- */
+.log li .fact { display: block; font-size: 13px; color: var(--ink); text-decoration: none; border-bottom: 1px dotted var(--ink-soft); width: fit-content; }
+.log li .fact:hover { border-bottom-style: solid; }
+.log li .at { font-weight: 400; color: var(--ink-soft); font-family: var(--font-code); font-size: 11px; }
+.log li.active::before { animation: pulse 1.6s ease-out infinite; }
+@keyframes pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(143, 182, 203, 0.9); }
+  100% { box-shadow: 0 0 0 10px rgba(143, 182, 203, 0); }
+}
+.events li.now::after { content: "▍"; margin-left: 2px; animation: caret 1s steps(2) infinite; }
+@keyframes caret { 50% { opacity: 0; } }
+
+/* ---------- Chat: markers, sources, tool cards, evidence drawer ---------- */
+.marker {
+  font: 600 11px/1 var(--font-ui); vertical-align: super; margin-left: 3px;
+  min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; cursor: pointer;
+  border: 1px solid var(--ink); background: var(--shoal); color: var(--ink);
+}
+.marker:hover { background: var(--ink); color: var(--sheet); }
+.sources { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 0; }
+.source {
+  display: inline-flex; align-items: baseline; gap: var(--s2); cursor: pointer;
+  font: 13px var(--font-ui); text-align: left; color: var(--ink);
+  background: var(--paper); border: 1px solid var(--rule); border-radius: 2px; padding: var(--s1) var(--s3);
+}
+.source:hover { border-color: var(--ink); }
+.source .num { font-weight: 700; }
+.source .status { font-size: 12px; }
+.source.bad { border-color: var(--fail); background: #fff5f4; }
+.tools-used { display: flex; flex-direction: column; gap: var(--s2); margin-top: var(--s3); }
+.toolcard { border: 1px solid var(--rule); border-left: 3px solid var(--pass); background: var(--paper); }
+.toolcard.failed { border-left-color: var(--fail); }
+.toolcard summary { cursor: pointer; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s3); padding: var(--s2) var(--s3); font-size: 14px; }
+.toolcard .args { color: var(--ink-soft); font-size: 12px; }
+.toolcard .first { color: var(--ink-soft); font-size: 13px; flex-basis: 100%; }
+.toolcard pre { margin: 0; padding: var(--s3); border-top: 1px dashed var(--rule); white-space: pre-wrap; overflow-wrap: anywhere; }
+.reply .meta { display: block; margin-top: var(--s3); }
+
+dialog.drawer {
+  margin: 0 0 0 auto; height: 100%; max-height: 100%; width: min(540px, 94vw);
+  border: 0; border-left: 2px solid var(--ink); padding: var(--s6); background: var(--sheet); color: var(--ink);
+}
+dialog.drawer[open] { animation: slide 240ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+dialog.drawer::backdrop { background: rgba(15, 42, 63, 0.32); }
+@keyframes slide { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.drawer header { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--s4); margin-bottom: var(--s4); }
+.drawer h3 { font-size: 20px; margin: 0; }
+.drawer .close { font: inherit; font-size: 14px; cursor: pointer; background: transparent; border: 1px solid var(--ink); border-radius: 2px; padding: var(--s1) var(--s3); }
+.drawer .passage { font-family: var(--font-read); font-size: 17px; line-height: 1.7; margin: var(--s4) 0; padding-left: var(--s4); border-left: 3px solid var(--shoal-deep); }
+mark { background: var(--shoal); color: var(--ink); padding: 1px 0; box-shadow: 0 2px 0 var(--ink); }
+
+.thinking { display: none; align-items: center; gap: var(--s2); }
+.htmx-request .thinking, .htmx-request.thinking { display: inline-flex; }
+.dots { display: inline-flex; gap: 3px; }
+.dots i { width: 6px; height: 6px; border-radius: 50%; background: var(--ink-soft); animation: bob 1s ease-in-out infinite; }
+.dots i:nth-child(2) { animation-delay: 0.15s; }
+.dots i:nth-child(3) { animation-delay: 0.3s; }
+@keyframes bob { 50% { transform: translateY(-4px); opacity: 0.4; } }
+
+@media (max-width: 880px) {
+  .strip ol { grid-template-columns: repeat(2, minmax(0, 1fr)); border-top: 0; row-gap: var(--s5); }
+  .strip li { border-top: 2px solid var(--ink); }
+  .loadline { grid-template-columns: 1fr; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp, dialog.drawer[open], .log li.active::before, .events li.now::after, .dots i { animation: none; }
+}
+.toolcard[open] .first { display: none; }
+@media (max-width: 880px) {
+  .register .trap { display: none; }
+  .register .status { white-space: normal; }
+  .register th, .register td { padding: var(--s2) var(--s3); }
+}

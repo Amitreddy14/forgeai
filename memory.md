@@ -2,6 +2,24 @@
 
 Newest first. Decisions, bugs, changes, and anything the next session must know.
 
+## 2026-11-29 — Phase 8.2 (UI: motion and evidence)
+
+Deadline moved to 2026-11-29 20:00 IST. UI upgrade, same tokens (paper/ink/shoal):
+- Certificate: one orchestrated moment. The load line's water rises to the holdout
+  score (SMIL animate, CSP-safe: no inline styles), the 95% band fades in, then a
+  "Surveyed / Passed | Below pass mark" stamp lands beside the score. Reduced motion:
+  app.js jumps the SVG to its end; CSS animations off.
+- Survey log rail: each finished stage shows its key number from its artifact (linked),
+  the stage in progress pulses, live builds show stage start times; the progress poll
+  swaps the rail out of band (htmx 2).
+- Home: pipeline strip with fleet totals across finished builds (each number links to
+  the artifact in an example run); register rows get a mini gauge (holdout, dev, 95%
+  band, pass mark), tool chips (rejected struck through) and the trap each build refuses.
+- Chat: numbered markers + source chips open a <dialog> drawer with the passage and the
+  verified quote highlighted (loose match, ellipsis fragments); rejected quotes open too;
+  tool calls are collapsible cards with args and output; animated thinking dots.
+Checked in headless Chrome at 1440 px and 400 px with the real runs.
+
 ## 2026-11-28 — Phase 8.1 (dry run on an unseen brief)
 
 Dry run `_dryrun/spares` (ship-spares procurement: catalogue CSV, supplier-terms PDF,

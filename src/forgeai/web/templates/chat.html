@@ -4,7 +4,7 @@
 {% block content %}
 <p class="kicker"><a href="/runs/{{ run.run_id }}">&larr; Certificate</a></p>
 <h1>{{ run.name }}</h1>
-<p class="quiet">Answers come only from this agent's documents and tools. Every quote is checked against the source before it is shown as verified.</p>
+<p class="quiet">Answers come only from this agent's documents and tools. Every quote is checked against the source before it is shown as verified. Click a numbered marker to see the passage.</p>
 <div class="chat">
   <div>
     <div id="transcript" class="transcript" aria-live="polite"></div>
@@ -12,7 +12,7 @@
       <label for="question" class="kicker">Your question</label>
       <textarea id="question" name="question" required minlength="2" maxlength="500" placeholder="e.g. How many days of sick leave do shore staff get?"></textarea>
       <div class="row">
-        <small id="thinking" class="htmx-indicator">The agent is reading its documents&hellip;</small>
+        <small id="thinking" class="htmx-indicator thinking" role="status"><span class="dots" aria-hidden="true"><i></i><i></i><i></i></span> Retrieving passages, checking quotes&hellip;</small>
         <button class="button" type="submit">Ask</button>
       </div>
     </form>

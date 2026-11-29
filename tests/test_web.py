@@ -131,7 +131,12 @@ def test_chat_round_trip_shows_verified_quote(client: TestClient) -> None:
         data={"question": "How many days of annual leave do shore staff earn?"},
     )
     assert response.status_code == 200
-    assert "Quote verified" in response.text or "Refused" in response.text
+    html = response.text
+    assert "Refused" in html or ("<mark>" in html and 'data-open="src-' in html)
+    if "<mark>" in html:
+        # The marker opens a drawer whose passage highlights the verified quote.
+        assert 'class="drawer"' in html
+        assert "found in this passage by code" in html
 
 
 def test_chat_validates_and_rate_limits(client: TestClient) -> None:
@@ -209,3 +214,38 @@ def test_model_failure_messages_name_the_cause() -> None:
     assert "model" in web._model_failure("model endpoint answered 404: no such model")
     assert "HTTP 400" in web._model_failure("model endpoint answered 400: x")
     assert "did not answer" in web._model_failure("model endpoint failed after retries: x")
+
+
+def test_home_shows_pipeline_strip_and_gauges(client: TestClient) -> None:
+    html = client.get("/").text
+    assert "What the factory did across 1 finished build" in html
+    assert "tests written" in html
+    assert 'href="/runs/hr-demo/files/evals.md"' in html
+    assert 'class="mini"' in html  # per-row gauge
+    for link in ["intake.json", "groundability.md", "canaries.json", "changelog.md"]:
+        assert client.get(f"/runs/hr-demo/files/{link}").status_code == 200
+
+
+def test_certificate_has_stamp_rising_water_and_stage_facts(client: TestClient) -> None:
+    html = client.get("/runs/hr-demo").text
+    assert 'class="stamp' in html
+    assert 'attributeName="height"' in html  # the water rises (SMIL, CSP-safe)
+    assert "planted answers graded right" in html  # survey log fact from canaries.json
+    assert 'id="survey-log"' in html
+    assert html.count('id="survey-log"') == 1
+
+
+def test_progress_poll_updates_the_survey_log_out_of_band(client: TestClient) -> None:
+    html = client.get("/runs/half-done/progress").text
+    assert 'id="survey-log" aria-label="Survey log" hx-swap-oob="true"' in html
+    assert "in progress" in html
+
+
+def test_highlight_segments_marks_loosely_matched_quote() -> None:
+    from forgeai.web.data import highlight_segments
+
+    segs = highlight_segments(
+        "Leave: Shore staff earn 24 working-days a year.", "staff earn 24 working days"
+    )
+    assert ("staff earn 24 working-days", True) in segs
+    assert highlight_segments("abc", "nothing here at all") == [("abc", False)]

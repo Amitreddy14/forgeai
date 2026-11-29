@@ -8,6 +8,7 @@ import logging
 import re
 import shutil
 import time
+import uuid
 from collections import defaultdict, deque
 from collections.abc import AsyncIterator, Awaitable, Callable, Coroutine
 from contextlib import asynccontextmanager
@@ -30,7 +31,7 @@ from forgeai.runtime import AgentRuntime, AgentTurn, load_runtime
 from forgeai.stages.context import ForgeContext, ModelRoles
 from forgeai.stages.intake import AutoAnswerer
 from forgeai.store import InvalidName, RunStore, new_run_id, validate_run_id
-from forgeai.web.data import list_run_views, load_run, render_markdown
+from forgeai.web.data import fleet, highlight_segments, list_run_views, load_run, render_markdown
 
 log = logging.getLogger(__name__)
 HERE = Path(__file__).parent
@@ -113,6 +114,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     templates = Jinja2Templates(directory=str(HERE / "templates"))
     templates.env.filters["pct"] = _pct
     templates.env.filters["markdown"] = render_markdown
+    templates.env.globals["highlight"] = highlight_segments
     templates.env.globals["version"] = __version__
     templates.env.globals["ly"] = lambda v: round(20 + (1 - float(v)) * 220, 1)
     app.mount("/static", StaticFiles(directory=str(HERE / "static")), name="static")
@@ -157,10 +159,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
     async def builds(request: Request) -> HTMLResponse:
+        views = list_run_views(runs_dir)
         return templates.TemplateResponse(
             request,
             "index.html",
-            {"runs": list_run_views(runs_dir), "settings": settings, "nav": "builds"},
+            {"runs": views, "fleet": fleet(views), "settings": settings, "nav": "builds"},
         )
 
     @app.get("/runs/{run_id}", response_class=HTMLResponse)
@@ -171,7 +174,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @app.get("/runs/{run_id}/progress", response_class=HTMLResponse)
     async def run_progress(request: Request, run_id: str) -> Response:
         view = run_or_404(run_id)
-        response = templates.TemplateResponse(request, "_progress.html", {"run": view})
+        response = templates.TemplateResponse(
+            request, "_progress.html", {"run": view, "poll": True, "settings": settings}
+        )
         if view.complete:
             response.headers["HX-Redirect"] = f"/runs/{run_id}"
         return response
@@ -264,7 +269,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except ForgeError as exc:
             log.warning("chat %s: model call failed: %s", run_id, exc)
             raise HTTPException(status_code=503, detail=_model_failure(str(exc))) from exc
-        return templates.TemplateResponse(request, "_turn.html", {"turn": turn})
+        cited = {c.chunk_id for c in turn.valid_citations}
+        sources = {c.chunk_id: c for c in runtime.index.chunks if c.chunk_id in cited}
+        return templates.TemplateResponse(
+            request,
+            "_turn.html",
+            {"turn": turn, "sources": sources, "turn_id": uuid.uuid4().hex[:8]},
+        )
 
     # ---------- New build ----------------------------------------------------------
 
