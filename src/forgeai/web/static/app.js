@@ -22,3 +22,28 @@ document.addEventListener("htmx:afterRequest", function (event) {
     if (log) log.lastElementChild && log.lastElementChild.scrollIntoView({ block: "start" });
   }
 });
+
+// Evidence drawer: any [data-open] button opens the <dialog> it names. Delegated, so it
+// works for answers HTMX adds later. Clicking the dimmed backdrop closes the drawer.
+document.addEventListener("click", function (event) {
+  var opener = event.target.closest && event.target.closest("[data-open]");
+  if (opener) {
+    var dialog = document.getElementById(opener.getAttribute("data-open"));
+    if (dialog && dialog.showModal) dialog.showModal();
+    return;
+  }
+  var d = event.target;
+  if (d.tagName === "DIALOG" && d.open) {
+    var r = d.getBoundingClientRect();
+    var inside = event.clientX >= r.left && event.clientX <= r.right &&
+                 event.clientY >= r.top && event.clientY <= r.bottom;
+    if (!inside) d.close();
+  }
+});
+// The load line rises once on load (SMIL). Reduced-motion visitors see it settled.
+document.addEventListener("DOMContentLoaded", function () {
+  if (!window.matchMedia || !window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  document.querySelectorAll("svg.loadline-svg").forEach(function (svg) {
+    if (svg.setCurrentTime) svg.setCurrentTime(10);
+  });
+});

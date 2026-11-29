@@ -4,16 +4,7 @@
 {% block title %}{{ run.name }} · ForgeAI{% endblock %}
 {% block content %}
 <div class="survey">
-  <aside class="log" aria-label="Survey log">
-    <h2>Survey log</h2>
-    <ol>
-      {% for s in run.stages %}
-      <li class="{{ 'done' if s.done else ('active' if s.active else 'todo') }}">
-        <span class="stage">{{ s.name }}</span><span class="hint">{{ s.hint }}</span>
-      </li>
-      {% endfor %}
-    </ol>
-  </aside>
+  {% set oob = false %}{% include "_survey_log.html" %}
 
   <article class="sheet">
     <section>
@@ -37,7 +28,13 @@
         {{ loadline(sc.holdout_after or 0, sc.iterations[-1].dev_pass_rate, settings.pass_mark, sc.holdout_ci95[0], sc.holdout_ci95[1]) }}
         <div>
           <p class="kicker">Holdout score, on questions the optimizer never saw</p>
-          <div class="figure">{{ sc.holdout_passed }}/{{ sc.holdout_cases }}</div>
+          {% set ok = sc.holdout_after is not none and sc.holdout_after >= settings.pass_mark %}
+          <div class="figure-row">
+            <div class="figure">{{ sc.holdout_passed }}/{{ sc.holdout_cases }}</div>
+            <div class="stamp {{ 'pass' if ok else 'hold' }}" role="img" aria-label="Surveyed: {{ 'passed' if ok else 'below pass mark' }}">
+              <span>Surveyed</span><strong>{{ "Passed" if ok else "Below pass mark" }}</strong><span>pass mark {{ settings.pass_mark|pct }}</span>
+            </div>
+          </div>
           <dl>
             <dt>Pass rate</dt><dd>{{ sc.holdout_after|pct }} &nbsp;<small>95% range {{ sc.holdout_ci95[0]|pct }} to {{ sc.holdout_ci95[1]|pct }} (shaded)</small></dd>
             <dt>Before optimizing</dt><dd>{{ sc.holdout_before|pct }}</dd>

@@ -1,0 +1,17 @@
+{# The survey log rail. Polled with the progress fragment (out-of-band swap), so a live
+   build ticks stages off as their artifacts appear. #}
+<aside class="log" id="survey-log" aria-label="Survey log"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <h2>Survey log</h2>
+  <ol>
+    {% for s in run.stages %}
+    <li class="{{ 'done' if s.done else ('active' if s.active else 'todo') }}">
+      <span class="stage">{{ s.name }}{% if s.at %} <small class="at">{{ s.at }}</small>{% endif %}</span>
+      {% if s.done and s.fact %}
+        {% if s.file.endswith(".json") or s.file.endswith(".md") %}<a class="fact" href="/runs/{{ run.run_id }}/files/{{ s.file }}">{{ s.fact }}</a>{% else %}<span class="fact">{{ s.fact }}</span>{% endif %}
+      {% else %}
+        <span class="hint">{{ "in progress" if s.active else s.hint }}</span>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</aside>

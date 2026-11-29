@@ -1,3 +1,4 @@
+{% set cites = turn.valid_citations %}
 <div class="turn">
   <div class="ask">{{ turn.question }}</div>
   <div class="reply{% if turn.answer.refused %} refused{% endif %}">
@@ -5,22 +6,72 @@
       <p class="status fail">The agent's reply was not valid output: {{ turn.error[:200] }}</p>
     {% else %}
       {% if turn.answer.refused %}<p class="status hold">Refused</p>{% endif %}
-      <p class="answer">{{ turn.answer.answer }}</p>
+      <p class="answer">{{ turn.answer.answer }}{% for c in cites %}<button type="button" class="marker" data-open="src-{{ turn_id }}-{{ loop.index }}" aria-label="Show source {{ loop.index }}">{{ loop.index }}</button>{% endfor %}</p>
       {% if turn.answer.refused and turn.answer.refusal_reason %}<small>Reason: {{ turn.answer.refusal_reason }}</small>{% endif %}
-      {% if turn.valid_citations or turn.invalid_citations or turn.tool_calls %}
-      <ul class="evidence">
-        {% for c in turn.valid_citations %}
-        <li><span class="status pass">Quote verified</span> <code>{{ c.chunk_id }}</code><blockquote>{{ c.quote }}</blockquote></li>
+
+      {% if cites or turn.invalid_citations %}
+      <div class="sources" aria-label="Sources">
+        {% for c in cites %}
+          {% set chunk = sources.get(c.chunk_id) %}
+          <button type="button" class="source ok" data-open="src-{{ turn_id }}-{{ loop.index }}">
+            <span class="num">{{ loop.index }}</span>
+            <span class="where">{{ chunk.citation if chunk else c.chunk_id }}</span>
+            <span class="status pass">verified</span>
+          </button>
         {% endfor %}
         {% for c in turn.invalid_citations %}
-        <li><span class="status fail">Quote not in source</span> <code>{{ c.chunk_id }}</code><blockquote>{{ c.quote }}</blockquote></li>
+          <button type="button" class="source bad" data-open="bad-{{ turn_id }}-{{ loop.index }}">
+            <span class="where">{{ c.chunk_id or "no passage" }}</span>
+            <span class="status fail">quote not in source</span>
+          </button>
         {% endfor %}
+      </div>
+      {% endif %}
+
+      {% if turn.tool_calls %}
+      <div class="tools-used">
         {% for t in turn.tool_calls %}
-        <li><span class="status {{ 'pass' if t.ok else 'fail' }}">Tool {{ t.name }}</span><pre class="code">{{ t.output[:600] }}</pre></li>
+        <details class="toolcard {{ 'ok' if t.ok else 'failed' }}">
+          <summary>
+            <span class="status {{ 'pass' if t.ok else 'fail' }}">{{ t.name }}</span>
+            <code class="args">{% for k, v in t.args.items() %}{{ k }}={{ v }}{% if not loop.last %}, {% endif %}{% endfor %}</code>
+            <span class="first">{{ t.output.split("\n")[0][:90] }}</span>
+          </summary>
+          <pre class="code">{{ t.output[:1200] }}</pre>
+        </details>
         {% endfor %}
-      </ul>
+      </div>
       {% endif %}
     {% endif %}
-    <small>{{ "%.1f"|format(turn.latency_s) }}s, best passage similarity {{ "%.2f"|format(turn.best_dense) }}{% if turn.refused_by == "threshold" %}, refused by the evidence threshold without asking the model{% elif turn.refused_by == "grounding" %}, answer withdrawn because no quote or tool result supported it{% endif %}</small>
+    <small class="meta">{{ "%.1f"|format(turn.latency_s) }}s, best passage similarity {{ "%.2f"|format(turn.best_dense) }}{% if turn.refused_by == "threshold" %}, refused by the evidence threshold without asking the model{% elif turn.refused_by == "grounding" %}, answer withdrawn because no quote or tool result supported it{% endif %}</small>
   </div>
+
+  {% for c in cites %}
+  {% set chunk = sources.get(c.chunk_id) %}
+  <dialog class="drawer" id="src-{{ turn_id }}-{{ loop.index }}" aria-labelledby="src-{{ turn_id }}-{{ loop.index }}-t">
+    <header>
+      <div>
+        <p class="kicker">Source {{ loop.index }}</p>
+        <h3 id="src-{{ turn_id }}-{{ loop.index }}-t">{{ chunk.citation if chunk else c.chunk_id }}</h3>
+      </div>
+      <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
+    </header>
+    <p class="status pass">Quote found in this passage by code, not by the model</p>
+    <blockquote class="passage">{% if chunk %}{% for text, quoted in highlight(chunk.text, c.quote) %}{% if quoted %}<mark>{{ text }}</mark>{% else %}{{ text }}{% endif %}{% endfor %}{% else %}<mark>{{ c.quote }}</mark>{% endif %}</blockquote>
+    <p class="quiet"><code>{{ c.chunk_id }}</code></p>
+  </dialog>
+  {% endfor %}
+  {% for c in turn.invalid_citations %}
+  <dialog class="drawer" id="bad-{{ turn_id }}-{{ loop.index }}" aria-labelledby="bad-{{ turn_id }}-{{ loop.index }}-t">
+    <header>
+      <div>
+        <p class="kicker">Rejected citation</p>
+        <h3 id="bad-{{ turn_id }}-{{ loop.index }}-t">{{ c.chunk_id or "no passage named" }}</h3>
+      </div>
+      <form method="dialog"><button class="close" aria-label="Close">Close</button></form>
+    </header>
+    <p class="status fail">The model gave this quote, but code found it in no retrieved passage</p>
+    <blockquote class="passage">{{ c.quote }}</blockquote>
+  </dialog>
+  {% endfor %}
 </div>

@@ -8,7 +8,9 @@
   <progress class="gauge" value="{{ done }}" max="{{ run.stages|length }}">{{ done }} of {{ run.stages|length }}</progress>
   {% if run.progress %}
   <ol class="events">
-    {% for e in run.progress %}<li><span class="t">{{ e.t }}s</span>{{ e.message }}</li>{% endfor %}
+    {% for e in run.progress %}<li{% if loop.last and not run.complete and not run.failed %} class="now"{% endif %}><span class="t">{{ e.t }}s</span>{{ e.message }}</li>{% endfor %}
   </ol>
   {% endif %}
 </div>
+{# Top-level, so htmx swaps it out of band into the rail. #}
+{% if poll %}{% set oob = true %}{% include "_survey_log.html" %}{% endif %}

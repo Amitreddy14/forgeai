@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% from "_loadline.html" import gauge %}
 {% set nav = "builds" %}
 {% block title %}Builds · ForgeAI{% endblock %}
 {% block content %}
@@ -9,30 +10,59 @@
   </div>
   {% if settings.allow_builds %}<a class="button" href="/new">Start a build</a>{% endif %}
 </div>
+
+{% if fleet.builds %}
+{% set ex = "/runs/" ~ fleet.example ~ "/files/" %}
+<section class="strip" aria-labelledby="strip-title">
+  <h2 id="strip-title" class="strip-title">What the factory did across {{ fleet.builds }} finished build{{ "s" if fleet.builds != 1 }}</h2>
+  <ol>
+    <li><a href="{{ ex }}intake.json"><span class="n">{{ fleet.questions }}</span><span class="what">questions asked</span><span class="how">{{ fleet.assumed }} answered from the brief, marked as assumptions</span></a></li>
+    <li><a href="{{ ex }}groundability.md"><span class="n">{{ fleet.gaps }}</span><span class="what">gap{{ "s" if fleet.gaps != 1 }} flagged</span><span class="how">of {{ fleet.topics_checked }} topics checked against the documents</span></a></li>
+    <li><a href="{{ ex }}tool_selection.json"><span class="n">{{ fleet.tools_attached }}</span><span class="what">tools attached</span><span class="how">{{ fleet.tools_rejected }} proposed and rejected by the contract</span></a></li>
+    <li><a href="{{ ex }}evals.md"><span class="n">{{ fleet.cases }}</span><span class="what">tests written</span><span class="how">{{ fleet.cases_rejected }} more thrown out by checks in code</span></a></li>
+    <li><a href="{{ ex }}canaries.json"><span class="n">{{ fleet.canaries_right }}/{{ fleet.canaries }}</span><span class="what">planted answers</span><span class="how">graded right by the judge</span></a></li>
+    <li><a href="{{ ex }}changelog.md"><span class="n">{{ fleet.patches }}</span><span class="what">fixes tried</span><span class="how">{{ fleet.patches_kept }} kept: a fix must help with no regressions</span></a></li>
+    <li><a href="{{ ex }}report.md"><span class="n">{{ fleet.holdout_passed }}/{{ fleet.holdout_cases }}</span><span class="what">holdout passed</span><span class="how">on questions the optimizer never saw</span></a></li>
+  </ol>
+  <p class="quiet strip-note">Each number links to the artifact behind it in <code>{{ fleet.example }}</code>.</p>
+</section>
+{% endif %}
+
 {% if runs %}
 <table class="register">
   <thead>
-    <tr><th>Agent</th><th>Holdout</th><th class="hide-sm">Dev</th><th class="hide-sm">Tools</th><th>Status</th></tr>
+    <tr><th>Agent</th><th>Holdout</th><th class="hide-sm">Score against the pass mark</th><th class="hide-sm">Tools</th><th>Status</th></tr>
   </thead>
   <tbody>
   {% for run in runs %}
+    {% set sc = run.scorecard %}
+    {% set passed = sc and sc.holdout_after is not none and sc.holdout_after >= settings.pass_mark %}
     <tr>
-      <td class="agent"><a href="/runs/{{ run.run_id }}">{{ run.name }}</a><br><small>{{ run.run_id }}</small></td>
-      {% if run.scorecard %}
-      <td class="num">{{ run.scorecard.holdout_passed }}/{{ run.scorecard.holdout_cases }} <small>({{ run.scorecard.holdout_after|pct }})</small></td>
-      <td class="num hide-sm">{{ run.scorecard.iterations[-1].dev_passed }}/{{ run.scorecard.iterations[-1].dev_cases }}</td>
-      {% else %}<td class="num">-</td><td class="num hide-sm">-</td>{% endif %}
-      <td class="hide-sm">{% if run.agent %}{{ run.agent.tool_names|join(", ") or "none" }}{% else %}-{% endif %}</td>
+      <td class="agent">
+        <a href="/runs/{{ run.run_id }}">{{ run.name }}</a><br><small>{{ run.run_id }}</small>
+        {% if run.requirements and run.requirements.flagged_gaps %}<br><small class="trap">Refuses, not guesses: {{ run.requirements.flagged_gaps[0].topic|truncate(60) }}</small>{% endif %}
+      </td>
+      {% if sc %}
+      <td class="num">{{ sc.holdout_passed }}/{{ sc.holdout_cases }} <small>({{ sc.holdout_after|pct }})</small><br><small>dev {{ sc.iterations[-1].dev_passed }}/{{ sc.iterations[-1].dev_cases }}</small></td>
+      <td class="hide-sm">{{ gauge(sc.holdout_after or 0, sc.iterations[-1].dev_pass_rate, settings.pass_mark, sc.holdout_ci95[0], sc.holdout_ci95[1], passed) }}</td>
+      {% else %}<td class="num">-</td><td class="hide-sm">-</td>{% endif %}
+      <td class="hide-sm tools">
+        {% if run.agent %}
+          {% for t in run.agent.tool_names %}<span class="chip">{{ t }}</span>{% else %}<span class="quiet">none</span>{% endfor %}
+          {% for t in run.agent.rejected_tools %}<span class="chip rejected" title="Rejected: {{ t.reason }}">{{ t.name }}</span>{% endfor %}
+        {% else %}-{% endif %}
+      </td>
       <td>
         {% if run.failed %}<span class="status fail">Stopped</span>
         {% elif not run.complete %}<span class="status run">Building</span>
-        {% elif run.scorecard.holdout_after is not none and run.scorecard.holdout_after >= settings.pass_mark %}<span class="status pass">Passed</span>
+        {% elif passed %}<span class="status pass">Passed</span>
         {% else %}<span class="status hold">Below pass mark</span>{% endif %}
       </td>
     </tr>
   {% endfor %}
   </tbody>
 </table>
+<p class="quiet legend">Filled dot: holdout score. Hollow dot: dev score. Shaded band: 95% range. Bar: pass mark {{ settings.pass_mark|pct }}. Struck-through tools were proposed and rejected.</p>
 {% else %}
 <div class="empty">
   <h2>No builds yet</h2>
